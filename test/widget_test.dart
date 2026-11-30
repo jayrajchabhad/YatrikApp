@@ -5,6 +5,8 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,9 +27,35 @@ Widget _mainContainerApp() {
 
 void main() {
   testWidgets('Yatrik app loads the welcome screen', (tester) async {
-    await tester.pumpWidget(const YatrikApp());
+    await tester.pumpWidget(YatrikApp(authStateChanges: Stream.value(false)));
+    await tester.pumpAndSettle();
 
     expect(find.text('Yatrik'), findsAtLeastNWidgets(1));
+    expect(find.text('GET STARTED'), findsOneWidget);
+  });
+
+  testWidgets('Yatrik app restores and clears the signed-in session', (
+    tester,
+  ) async {
+    final authStateChanges = StreamController<bool>();
+    addTearDown(authStateChanges.close);
+
+    await tester.pumpWidget(
+      YatrikApp(
+        authStateChanges: authStateChanges.stream,
+        hotelRepository: _FakeHotelRepository(),
+      ),
+    );
+    await tester.pump();
+
+    authStateChanges.add(true);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Recommended for You'), findsOneWidget);
+
+    authStateChanges.add(false);
+    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('GET STARTED'), findsOneWidget);
   });
 

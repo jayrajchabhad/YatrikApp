@@ -419,6 +419,7 @@ class _HotelEditorSheetState extends State<_HotelEditorSheet> {
     text: widget.hotel?.amenities.join(', ') ?? '',
   );
   bool _isSaving = false;
+  bool _isUploadingImage = false;
   String? _errorMessage;
 
   @override
@@ -435,6 +436,7 @@ class _HotelEditorSheetState extends State<_HotelEditorSheet> {
   }
 
   Future<void> _saveHotel() async {
+    if (_isUploadingImage) return;
     if (!_formKey.currentState!.validate()) return;
 
     final rating = double.tryParse(_ratingController.text.trim());
@@ -514,7 +516,7 @@ class _HotelEditorSheetState extends State<_HotelEditorSheet> {
                   ),
                   IconButton(
                     tooltip: 'Close',
-                    onPressed: _isSaving
+                    onPressed: _isSaving || _isUploadingImage
                         ? null
                         : () => Navigator.pop(context, false),
                     icon: const Icon(Icons.close),
@@ -574,6 +576,9 @@ class _HotelEditorSheetState extends State<_HotelEditorSheet> {
                 storageFolder: 'hotel-images',
                 initialImageUrl: _imageUrlController.text,
                 onUploaded: (url) => _imageUrlController.text = url,
+                onUploadStateChanged: (uploading) {
+                  if (mounted) setState(() => _isUploadingImage = uploading);
+                },
               ),
               const SizedBox(height: 12),
               _buildTextField(
@@ -594,8 +599,8 @@ class _HotelEditorSheetState extends State<_HotelEditorSheet> {
               SizedBox(
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: _isSaving ? null : _saveHotel,
-                  child: _isSaving
+                  onPressed: _isSaving || _isUploadingImage ? null : _saveHotel,
+                  child: _isSaving || _isUploadingImage
                       ? const SizedBox(
                           height: 22,
                           width: 22,
